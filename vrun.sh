@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run one vllm_check.py config safely. Serialized with every other GPU job by flock on ~/.cache/claude-exp/gpu.lock.
+# Run one vllm_check.py config safely. Serialized with every other GPU job by flock on $CACHE/gpu.lock.
 # Gate (inside the lock, before each start): MemAvailable >= 5000 MB and SwapFree >= 6000 MB (polls every 30 s,
 # gives up after 20 min). The process tree is capped at 3.5 GB with no swap and killed after 30 min.
 # A run killed by a signal (earlyoom: SIGTERM/SIGKILL) is retried once after the gate passes again.
@@ -7,12 +7,13 @@
 # VLLM_USE_V2_MODEL_RUNNER=0 (klgate's WSL workaround) is rejected by vLLM 0.34: Model Runner V1 was removed.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
+CACHE=${LLMKAT_CACHE:-$HOME/.cache/llmkat}   # the vLLM builds, one virtual environment each
 # Take the lock unless a caller already holds it (VRUN_LOCKED, or the parent is `flock .../gpu.lock ...`): flock is not
 # re-entrant across processes, so locking again under a caller's flock would deadlock.
 if [ -z "${VRUN_LOCKED:-}" ] && ! ps -o args= -p "$PPID" | grep -q 'flock.*gpu\.lock'; then
-  VRUN_LOCKED=1 exec flock "$HOME/.cache/claude-exp/gpu.lock" "$0" "$@"
+  VRUN_LOCKED=1 exec flock "$CACHE/gpu.lock" "$0" "$@"
 fi
-PY=${PY:-$HOME/.cache/claude-exp/vllm-venv/bin/python}
+PY=${PY:-$CACHE/vllm-venv/bin/python}
 # In-process engine core: one CUDA context instead of two, ~1 GB less RAM (scheduler/KV logic is the same).
 export VLLM_ENABLE_V1_MULTIPROCESSING=${VLLM_ENABLE_V1_MULTIPROCESSING:-0}
 mkdir -p "$HERE/results/vllm/logs"

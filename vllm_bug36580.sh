@@ -5,10 +5,11 @@
 # Pre-fix = parent 156e3355 (adjacent commits). MRV2 was opt-in then: VLLM_USE_V2_MODEL_RUNNER=1. These builds hard-code
 # pin_memory=False under WSL, so MRV2 cannot start: compat/sitecustomize.py forces it True (same for every run).
 cd "$(dirname "$0")"
+CACHE=${LLMKAT_CACHE:-$HOME/.cache/llmkat}   # the vLLM builds, one virtual environment each
 run() {  # name venv v2 family engine-json
   local name=$1${SEED:+_s$SEED}
   echo "=== $name ($2, V2=$3, $4) $5"
-  PY=$HOME/.cache/claude-exp/$2/bin/python VLLM_USE_V2_MODEL_RUNNER=$3 PYTHONPATH=$PWD/compat \
+  PY=$CACHE/$2/bin/python VLLM_USE_V2_MODEL_RUNNER=$3 PYTHONPATH=$PWD/compat \
     ./vrun.sh --ckpt "${CK:-ckpt_llama}" --name "$name" --family "$4" --ms "${MS:-64,512}" --n "${N:-128}" --seed "${SEED:-1234}" --engine "$5" \
     | sed -n '/^RESULT/p;/^rc=/p' | cut -c1-700
 }

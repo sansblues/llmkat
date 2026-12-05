@@ -53,7 +53,8 @@ backends, n-gram speculative decoding, and recurrent-state caching.
 proposals are accepted and rejected in a fixed pattern. 16 configurations across both checkpoints cover rejection at
 the first and second draft position, full acceptance, prefix caching, chunked prefill and preemption.
 
-**Historical bugs are caught.** Each was replayed at adjacent commits:
+**Historical bugs are caught.** Each was replayed at adjacent commits, before and after its fix. #55766 was never
+fixed in Model Runner V1, so it was replayed on vLLM 0.30.1 and on 0.34.0, which removed V1:
 
 | Bug | Pre-fix | Fix |
 |---|---|---|
@@ -97,12 +98,13 @@ python make_ctl.py                                     # writes ckpt_hybrid_ctl,
 python make_drafter.py ckpt_llama --out ckpt_drafter
 ```
 
-For vLLM there is also an in-process matrix and the historical bug replays. Set `PY` to the Python of
-the build under test:
+For vLLM there is also an in-process matrix and the historical bug replays. They read vLLM builds as virtual
+environments from `~/.cache/llmkat`, or from `LLMKAT_CACHE` if you set it. The matrix runs `vllm-venv`, or the
+Python in `PY`. Each replay compares the builds before and after a fix, named at the bottom of its script.
 
 ```sh
 ./vllm_sweep.sh ckpt_llama
-./vllm_bug64279.sh
+./vllm_bug62865.sh
 ```
 
 ## Related work

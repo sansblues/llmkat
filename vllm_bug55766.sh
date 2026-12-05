@@ -5,6 +5,7 @@
 # "Fix" = 0.34.0 (V1 removed by #63373; V2 never puts a prefill chunk into a FULL decode graph). No V1 fix was merged.
 # Usage: ./vllm_bug55766.sh [regex]   (each line = one locked vrun.sh job)
 cd "$(dirname "$0")"
+CACHE=${LLMKAT_CACHE:-$HOME/.cache/llmkat}   # the vLLM builds, one virtual environment each
 NG='"speculative_config": {"method": "ngram", "num_speculative_tokens": 5, "prompt_lookup_max": 5, "prompt_lookup_min": 1}'
 SEL=${1:-.}
 while IFS='|' read -r name venv script args eng; do
@@ -12,7 +13,7 @@ while IFS='|' read -r name venv script args eng; do
   echo "=== $name ($venv) $args $eng"
   # 0.34.0 rejects VLLM_USE_V2_MODEL_RUNNER in any form (V1 removed); the old build gets V1 forced
   if [ "$venv" = vllm-venv ]; then unset VLLM_USE_V2_MODEL_RUNNER; else export VLLM_USE_V2_MODEL_RUNNER=0; fi
-  PY=$HOME/.cache/claude-exp/$venv/bin/python SCRIPT=$script VLLM_USE_FLASHINFER_SAMPLER=0 ./vrun.sh --name "$name" $args --engine "$eng" | sed -n '/^RESULT/p;/^rc=/p' | cut -c1-900
+  PY=$CACHE/$venv/bin/python SCRIPT=$script VLLM_USE_FLASHINFER_SAMPLER=0 ./vrun.sh --name "$name" $args --engine "$eng" | sed -n '/^RESULT/p;/^rc=/p' | cut -c1-900
 done <<LIST
 # real model
 real0301v1_ngram5_piecewise|vllm-lorafix|vllm_real_55766.py|--mode test --nblocks 1,2,3 --rs 5-7|{"compilation_config": {"cudagraph_mode": "PIECEWISE", "cudagraph_capture_sizes": [1, 2, 4, 6, 8, 12]}}
